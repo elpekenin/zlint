@@ -1770,14 +1770,14 @@ inline fn assertToken(self: *const SemanticBuilder, token: TokenIndex, comptime 
 // =========================== ERROR MANAGEMENT ============================
 // =========================================================================
 
-fn addAstError(self: *SemanticBuilder, ast: *const Ast, ast_err: Ast.Error) Allocator.Error!void {
+fn addAstError(self: *SemanticBuilder, ast: *const Ast, ast_err: Ast.Error) (Allocator.Error||error{WriteFailed})!void {
     @branchHint(.cold);
     // error message
     const message: []u8 = blk: {
-        var msg: std.ArrayListUnmanaged(u8) = .{};
-        defer msg.deinit(self._gpa);
-        try ast.renderError(ast_err, msg.writer(self._gpa));
-        break :blk try msg.toOwnedSlice(self._gpa);
+        var allocating: std.io.Writer.Allocating = .init(self._gpa);
+        defer allocating.deinit();
+        try ast.renderError(ast_err, &allocating.writer);
+        break :blk try allocating.toOwnedSlice();
     };
     errdefer self._gpa.free(message);
 

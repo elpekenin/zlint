@@ -31,7 +31,7 @@ pub fn main() !void {
         \\const rules = @import("../rules.zig");
         \\
         \\pub const RulesConfig = struct {
-        \\    pub usingnamespace @import("./rules_config.methods.zig").RulesConfigMethods(@This());
+        \\    // pub usingnamespace @import("./rules_config.methods.zig").RulesConfigMethods(@This());
         \\
     );
     defer w.writeAll("};\n") catch @panic("failed to write closing curlies for RulesConfig.");

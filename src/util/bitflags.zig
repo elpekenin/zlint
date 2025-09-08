@@ -203,7 +203,7 @@ test Bitflags {
         s_right: bool = false,
         s_bottom: bool = false,
 
-        pub usingnamespace Bitflags(@This());
+        // pub usingnamespace Bitflags(@This());
     };
     try std.testing.expectEqual(4, @typeInfo(Position.Flag).@"enum".fields.len);
 

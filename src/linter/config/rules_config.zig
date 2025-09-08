@@ -3,7 +3,7 @@ const RuleConfig = @import("rule_config.zig").RuleConfig;
 const rules = @import("../rules.zig");
 
 pub const RulesConfig = struct {
-    pub usingnamespace @import("./rules_config.methods.zig").RulesConfigMethods(@This());
+    // pub usingnamespace @import("./rules_config.methods.zig").RulesConfigMethods(@This());
     allocator_first_param: RuleConfig(rules.AllocatorFirstParam) = .{},
     avoid_as: RuleConfig(rules.AvoidAs) = .{},
     case_convention: RuleConfig(rules.CaseConvention) = .{},

@@ -134,7 +134,7 @@ fn pushErr(self: *TestSuite, msg: string, err: anytype) void {
 fn writeSnapshot(self: *TestSuite) !void {
     const snapshot = try self.openSnapshotFile();
     defer snapshot.close();
-    const writer = snapshot.writer();
+    var writer = snapshot.writer(&.{}).interface;
 
     const pass = self.stats.pass.load(.monotonic);
     const panics = self.stats.panic.load(.monotonic);

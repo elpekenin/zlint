@@ -127,7 +127,7 @@ pub const Flags = packed struct(FLAGS_REPR) {
 
     pub const s_container: Flags = .{ .s_struct = true, .s_enum = true, .s_union = true, .s_error = true };
 
-    pub usingnamespace util.Bitflags(Flags);
+    // pub usingnamespace util.Bitflags(Flags);
 };
 
 /// Stores symbols created and referenced within a Zig program.

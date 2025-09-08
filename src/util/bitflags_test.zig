@@ -11,7 +11,7 @@ const TestFlags = packed struct {
     c: bool = false,
     d: bool = false,
 
-    pub usingnamespace Bitflags(@This());
+    // pub usingnamespace Bitflags(@This());
 };
 
 const PaddedFlags = packed struct(u8) {
@@ -21,7 +21,7 @@ const PaddedFlags = packed struct(u8) {
     d: bool = false,
     _: u4 = 0,
 
-    pub usingnamespace Bitflags(@This());
+    // pub usingnamespace Bitflags(@This());
 };
 
 test "Bitflags.isEmpty" {

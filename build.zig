@@ -1,10 +1,7 @@
 const std = @import("std");
-const builtin = @import("builtin");
 const Build = std.Build;
 const Module = std.Build.Module;
 const codegen = @import("tasks/codegen_task.zig");
-
-const v14 = builtin.zig_version.minor >= 14;
 
 pub fn build(b: *std.Build) void {
     // default to -freference-trace, but respect -fnoreference-trace
@@ -39,60 +36,66 @@ pub fn build(b: *std.Build) void {
     });
 
     // artifacts
-    var lib = b.addStaticLibrary(.{
+    var lib = b.addLibrary(.{
         .name = "zlint",
-        .root_source_file = b.path("src/root.zig"),
-        .single_threaded = single_threaded,
-        .target = l.target,
-        .optimize = l.optimize,
-        .error_tracing = if (debug_release) true else null,
-        .unwind_tables = if (debug_release)
-            if (v14) .sync else true
-        else
-            null,
-        .omit_frame_pointer = if (debug_release) false else null,
-        .strip = if (debug_release) false else null,
+        .root_module = b.createModule(.{
+            .root_source_file =  b.path("src/root.zig"),
+            .single_threaded = single_threaded,
+            .target = l.target,
+            .optimize = l.optimize,
+            .error_tracing = if (debug_release) true else null,
+            .unwind_tables = if (debug_release)
+                .sync
+            else
+                null,
+            .omit_frame_pointer = if (debug_release) false else null,
+            .strip = if (debug_release) false else null,
+        }),
     });
-    const zlint: *Build.Module = if (comptime v14) lib.root_module else &lib.root_module;
+    const zlint: *Build.Module = lib.root_module;
     l.link(zlint, false, .{});
     b.modules.put(b.dupe("zlint"), zlint) catch @panic("OOM");
     b.installArtifact(lib);
 
     const exe = b.addExecutable(.{
         .name = "zlint",
-        .root_source_file = b.path("src/main.zig"),
-        .single_threaded = single_threaded,
-        .target = l.target,
-        .optimize = l.optimize,
-        .error_tracing = if (debug_release) true else null,
-        .unwind_tables = if (debug_release)
-            if (v14) .sync else true
-        else
-            null,
-        .omit_frame_pointer = if (debug_release) false else null,
-        .strip = if (debug_release) false else null,
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/main.zig"),
+            .single_threaded = single_threaded,
+            .target = l.target,
+            .optimize = l.optimize,
+            .error_tracing = if (debug_release) true else null,
+            .unwind_tables = if (debug_release)
+                .sync
+            else
+                null,
+            .omit_frame_pointer = if (debug_release) false else null,
+            .strip = if (debug_release) false else null,
+        }),
     });
     // exe.want_lto
-    l.link(if (v14) exe.root_module else &exe.root_module, false, .{});
+    l.link(exe.root_module, false, .{});
     b.installArtifact(exe);
 
     const e2e = b.addExecutable(.{
         .name = "test-e2e",
-        .root_source_file = b.path("test/test_e2e.zig"),
-        .single_threaded = single_threaded,
-        .target = l.target,
-        .optimize = l.optimize,
-        .error_tracing = if (debug_release) true else null,
-        .unwind_tables = if (debug_release)
-            if (v14) .sync else true
-        else
-            null,
-        .strip = if (debug_release) false else null,
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("test/test_e2e.zig"),
+            .single_threaded = single_threaded,
+            .target = l.target,
+            .optimize = l.optimize,
+            .error_tracing = if (debug_release) true else null,
+            .unwind_tables = if (debug_release)
+                .sync
+            else
+                null,
+            .strip = if (debug_release) false else null,
+        }),
     });
     // util and chameleon omitted
     e2e.root_module.addImport("zlint", zlint);
     l.link(
-        if (comptime v14) e2e.root_module else &e2e.root_module,
+        e2e.root_module,
         true,
         .{ "smart-pointers", "recover" },
     );
@@ -100,15 +103,17 @@ pub fn build(b: *std.Build) void {
     b.installArtifact(e2e);
 
     const test_exe = b.addTest(.{
-        .root_source_file = b.path("src/main.zig"),
-        .single_threaded = single_threaded,
-        .target = l.target,
-        .optimize = l.optimize,
-        .error_tracing = if (debug_release) true else null,
-        .strip = if (debug_release) false else null,
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/main.zig"),
+            .single_threaded = single_threaded,
+            .target = l.target,
+            .optimize = l.optimize,
+            .error_tracing = if (debug_release) true else null,
+            .strip = if (debug_release) false else null,
+        }),
     });
     l.link(
-        if (comptime v14) test_exe.root_module else &test_exe.root_module,
+        test_exe.root_module,
         true,
         .{},
     );
@@ -116,12 +121,14 @@ pub fn build(b: *std.Build) void {
 
     const test_utils = b.addTest(.{
         .name = "test-utils",
-        .root_source_file = b.path("src/util.zig"),
-        .single_threaded = single_threaded,
-        .target = l.target,
-        .optimize = l.optimize,
-        .error_tracing = if (debug_release) true else null,
-        .strip = if (debug_release) false else null,
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/util.zig"),
+            .single_threaded = single_threaded,
+            .target = l.target,
+            .optimize = l.optimize,
+            .error_tracing = if (debug_release) true else null,
+            .strip = if (debug_release) false else null,
+        }),
     });
     b.installArtifact(test_utils);
 
@@ -178,17 +185,38 @@ pub fn build(b: *std.Build) void {
     // check is down here because it's weird. We create mocks of each artifacts
     // that never get installed. This (allegedly) skips llvm emit.
     {
-        const check_exe = b.addExecutable(.{ .name = "zlint", .root_source_file = b.path("src/main.zig"), .target = l.target });
+        const main_mod = b.createModule(.{
+            .root_source_file = b.path("src/main.zig"),
+            .target = l.target,
+        });
+
+        const root_mod = b.createModule(.{
+            .root_source_file = b.path("src/root.zig"),
+            .target = l.target,
+            .optimize = l.optimize,
+        });
+
+        const check_exe = b.addExecutable(.{
+            .name = "zlint",
+            .root_module = main_mod,
+        });
+
         // mock library so zlint module is checked
-        const check_lib = b.addStaticLibrary(.{ .name = "zlint", .root_source_file = b.path("src/root.zig"), .target = l.target, .optimize = l.optimize });
-        const check_test_lib = b.addTest(.{ .root_source_file = b.path("src/root.zig") });
-        const check_test_exe = b.addTest(.{ .root_source_file = b.path("src/main.zig") });
-        const check_e2e = b.addExecutable(.{ .name = "test-e2e", .root_source_file = b.path("test/test_e2e.zig"), .target = l.target });
-        if (v14) {
-            l.link(check_e2e.root_module, true, .{"recover"});
-        } else {
-            l.link(&check_e2e.root_module, true, .{"recover"});
-        }
+        const check_lib = b.addLibrary(.{
+            .name = "zlint",
+            .root_module = root_mod,
+        });
+        const check_test_lib = b.addTest(.{ .root_module = root_mod });
+        const check_test_exe = b.addTest(.{ .root_module = main_mod });
+        const check_e2e = b.addExecutable(.{
+            .name = "test-e2e",
+            .root_module = b.createModule(.{
+                .root_source_file = b.path("test/test_e2e.zig"),
+                .target = l.target,
+            }),
+        });
+        l.link(check_e2e.root_module, true, .{"recover"});
+
         // tasks
         const check_docgen = ct.docgen();
         const check_confgen = ct.confgen();
@@ -210,11 +238,7 @@ pub fn build(b: *std.Build) void {
             check_confgen,
         };
         inline for (substeps) |c| {
-            if (comptime v14) {
-                l.link(c.root_module, false, .{});
-            } else {
-                l.link(&c.root_module, false, .{});
-            }
+            l.link(c.root_module, false, .{});
             check.dependOn(&c.step);
         }
     }

@@ -88,7 +88,7 @@ pub inline fn getParent(self: *const NodeLinks, node_id: NodeIndex) ?NodeIndex {
     if (node_id == ROOT_NODE_ID) {
         return null;
     }
-    return self.parents.items[node_id];
+    return self.parents.items[@intFromEnum(node_id)];
 }
 
 /// Iterate over a node's parents. The first element is the node itself, and

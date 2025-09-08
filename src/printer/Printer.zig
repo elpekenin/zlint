@@ -9,18 +9,18 @@ container_stack: ContainerStack,
 /// Allocator for container stack.
 alloc: Allocator,
 /// Where JSON data is written to.
-writer: Writer,
+writer: *Writer,
 shiftwidth: usize = 2,
 indent: u8 = ' ',
 _newline: []const u8 = "\n",
 
 // pub const Writer = std.fs.File.Writer;
-pub const Writer = std.io.AnyWriter;
+pub const Writer = std.io.Writer;
 const ContainerKind = enum { object, array };
 const ContainerStack = std.ArrayList(ContainerKind);
 const NEWLINE = if (builtin.target.os.tag == .windows) "\r\n" else "\n";
 
-pub fn init(alloc: Allocator, writer: Writer) Printer {
+pub fn init(alloc: Allocator, writer: *Writer) Printer {
     const stack = ContainerStack.initCapacity(alloc, 16) catch @panic("failed to allocate memory for printer's container stack");
     return Printer{
         .container_stack = stack,

@@ -42,7 +42,7 @@ const XVisitor = struct {
     pub const Error = anyerror;
 
     pub fn visitVarDecl(this: *XVisitor, var_decl: Node.Index, _: *const Ast.full.VarDecl) Error!WalkState {
-        const ident = this.ast.nodes.items(.main_token)[var_decl] + 1;
+        const ident = this.ast.nodes.items(.main_token)[@intFromEnum(var_decl)] + 1;
         try t.expectEqual(.identifier, this.ast.tokens.items(.tag)[ident]);
         const name = this.ast.tokenSlice(ident);
         if (std.mem.eql(u8, name, "x")) {
@@ -145,7 +145,7 @@ const CountVisitor = struct {
     pub fn enterNode(self: *CountVisitor, node: Node.Index) Error!void {
         self.depth += 1;
         self.nodes_visited += 1;
-        const tag = self.tags[node];
+        const tag = self.tags[@intFromEnum(node)];
         const existing = self.kinds_seen.get(tag) orelse 0;
         try self.kinds_seen.put(self.allocator, tag, existing + 1);
     }

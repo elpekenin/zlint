@@ -38,7 +38,7 @@ pub const BUILTIN_SCOPE_ID: Scope.Id = Scope.Id.from(1);
 pub const ROOT_SCOPE_ID: Scope.Id = Scope.Id.from(0);
 /// The root node always has an index of 0. Since it is never referenced by other nodes,
 /// the Zig team uses it to represent `null` without wasting extra memory.
-pub const ROOT_NODE_ID: Ast.Node.Index = 0;
+pub const ROOT_NODE_ID: Ast.Node.Index = .root;
 /// Alias for `ROOT_NODE_ID`. Used in null-node check contexts for code clarity.
 pub const NULL_NODE: Ast.Node.Index = ROOT_NODE_ID;
 

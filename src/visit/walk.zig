@@ -257,15 +257,17 @@ pub fn Walker(Visitor: type, Error: type) type {
             var i = if (comptime util.IS_DEBUG) @as(u32, 0);
 
             while (self.stack.pop()) |entry| {
+                const node = entry.id;
+                const node_index: usize = @intFromEnum(node);
+
                 if (comptime util.IS_DEBUG) i += 1;
                 if (entry.kind == .exit) {
-                    print("[{}] exit: {s} ({})\n", .{ self.stack.items.len, @tagName(self.tags[entry.id]), entry.id });
+                    print("[{}] exit: {s} ({})\n", .{ self.stack.items.len, @tagName(self.tags[node_index]), node_index });
                     self.exitNode(entry.id);
                     continue;
                 }
-                const node = entry.id;
-                const tag = self.tags[node];
-                print("[{}] enter: {s} ({})\n", .{ self.stack.items.len, @tagName(tag), entry.id });
+                const tag = self.tags[node_index];
+                print("[{}] enter: {s} ({})\n", .{ self.stack.items.len, @tagName(tag), node_index });
                 print("{s}\n", .{self.ast.getNodeSource(entry.id)});
 
                 try self.enterNode(node);
@@ -348,8 +350,8 @@ pub fn Walker(Visitor: type, Error: type) type {
                     .asm_simple, .@"asm" => self.walkFull(full.Asm, node, tag, .visitAsm, .fullAsm, .{}),
 
                     // ast.fullCall
-                    .call, .call_comma, .async_call, .async_call_comma => self.walkFull(full.Call, node, tag, .visitCall, .callFull, .{}),
-                    .call_one, .call_one_comma, .async_call_one, .async_call_one_comma => self.walkFull(full.Call, node, tag, .visitCall, .callOne, .{&buf}),
+                    .call, .call_comma, => self.walkFull(full.Call, node, tag, .visitCall, .callFull, .{}),
+                    .call_one, .call_one_comma, => self.walkFull(full.Call, node, tag, .visitCall, .callOne, .{&buf}),
 
                     else => tag_visit: {
                         const state: WalkState = if (vtable.tag_table[@intFromEnum(tag)]) |visit_fn|
@@ -435,10 +437,14 @@ pub fn Walker(Visitor: type, Error: type) type {
             // recursion.
             if (comptime Full == full.FnProto) {
                 const Item = Node.Index;
+
                 var temp = std.heap.stackFallback(8 * @sizeOf(Item), self.alloc);
-                var parambuf = std.ArrayList(Item).init(temp.get());
-                defer parambuf.deinit();
-                try parambuf.ensureTotalCapacityPrecise(8);
+                const alloc = temp.get();
+
+                var parambuf: std.ArrayList(Item) = .empty;
+                defer parambuf.deinit(alloc);
+
+                try parambuf.ensureTotalCapacityPrecise(alloc, 8);
 
                 var it: full.FnProto.Iterator = full_node.iterate(self.ast);
                 while (it.next()) |param| {
@@ -449,7 +455,7 @@ pub fn Walker(Visitor: type, Error: type) type {
                             .Stop => return true,
                         }
                     }
-                    if (param.type_expr != Semantic.NULL_NODE) try parambuf.append(param.type_expr);
+                    if (param.type_expr != Semantic.NULL_NODE) try parambuf.append(alloc, param.type_expr);
                 }
                 std.mem.reverse(Item, parambuf.items);
                 try self.pushManyUnconditional(parambuf.items);
@@ -514,7 +520,7 @@ pub fn Walker(Visitor: type, Error: type) type {
         });
 
         fn pushChildren(self: *Self, node: Node.Index, tag: Node.Tag) Allocator.Error!void {
-            const data = self.datas[node];
+            const data = self.datas[@intFromEnum(node)];
 
             switch (NodeDataKind.from(tag)) {
                 // lhs/rhs are nodes. either may be omitted
@@ -607,7 +613,7 @@ pub fn Walker(Visitor: type, Error: type) type {
             util.assert(node != Semantic.NULL_NODE, "Tried to push null node onto stack", .{});
 
             if (comptime util.RUNTIME_SAFETY) {
-                if (node >= self.ast.nodes.len) {
+                if (@intFromEnum(node) >= self.ast.nodes.len) {
                     print(
                         "Tried to push out-of-bounds node (id: {d}, nodes.len: {d}). It's likely a token or extra_data index.",
                         .{ node, self.ast.nodes.len },
@@ -638,7 +644,7 @@ pub fn Walker(Visitor: type, Error: type) type {
             print("Stack:\n", .{});
             for (self.stack.items) |el| {
                 if (el.kind == .exit) continue;
-                print("- {d}: {s}\n", .{ el.id, @tagName(tags[el.id]) });
+                print("- {d}: {s}\n", .{ el.id, @tagName(tags[@intFromEnum(el.id)]) });
             }
         }
 
@@ -700,8 +706,6 @@ const NodeDataKind = enum {
         return switch (tag) {
             // sub_list[lhs...rhs]
             .root => K.subrange,
-            // `usingnamespace lhs;`. rhs unused. main_token is `usingnamespace`.
-            .@"usingnamespace" => K.node_unset,
             // lhs is test name token (must be string literal or identifier), if any.
             // rhs is the body node.
             .test_decl => K.token_node,
@@ -856,8 +860,6 @@ const NodeDataKind = enum {
             .address_of => K.node_unset,
             // `op lhs`. rhs unused. main_token is op.
             .@"try" => K.node_unset,
-            // `op lhs`. rhs unused. main_token is op.
-            .@"await" => K.node_unset,
             // `?lhs`. rhs unused. main_token is the `?`.
             .optional_type => K.node_unset,
             // `[lhs]rhs`.

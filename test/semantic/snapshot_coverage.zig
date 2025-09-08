@@ -70,8 +70,8 @@ fn runPass(alloc: Allocator, source: *const zlint.Source) anyerror!void {
     const snapshot = try TestFolders.openSnapshotFile(alloc, "snapshot-coverage/simple/pass", utils.cleanStrSlice(source_name));
     defer snapshot.close();
 
-    const w = snapshot.writer();
-    var printer = Printer.init(alloc, w.any());
+    var w = snapshot.writer(&.{}).interface;
+    var printer = Printer.init(alloc, &w);
     var sem_printer = SemanticPrinter.new(&printer, &semantic);
     defer printer.deinit();
 

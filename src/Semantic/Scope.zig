@@ -40,7 +40,7 @@ pub const Flags = packed struct(FLAGS_REPR) {
 
     pub const s_container = Flags{ .s_struct = true, .s_enum = true, .s_union = true, .s_error = true };
 
-    pub usingnamespace util.Bitflags(Flags);
+    // pub usingnamespace util.Bitflags(Flags);
 
     /// Returns `true` if this scope can have fields (e.g. a struct).
     pub inline fn isContainer(self: Flags) bool {
@@ -206,7 +206,7 @@ test "Scope.Tree.addScope" {
     var tree = Scope.Tree{};
     defer tree.deinit(alloc);
 
-    const root_id = try tree.addScope(alloc, null, 0, .{ .s_top = true });
+    const root_id = try tree.addScope(alloc, null, .root, .{ .s_top = true });
     const root = tree.getScope(root_id);
     try expectEqual(1, tree.scopes.len);
     try expectEqual(0, root_id.int());
